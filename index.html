@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador EXANI-II: Cálculo</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+        .question-block { background: #f9f9f9; padding: 15px; margin-bottom: 20px; border-radius: 8px; border: 1px solid #ddd; }
+        .options label { display: block; margin-bottom: 10px; cursor: pointer; }
+        button { background: #0056b3; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #004494; }
+        #result { margin-top: 20px; font-weight: bold; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <h1>Simulador de Examen: Límites, Continuidad, Derivadas e Integrales</h1>
+    <p>Ingresa tu nombre y responde las siguientes preguntas. Al finalizar, tu resultado se enviará al profesor.</p>
+
+    <label for="studentName"><strong>Nombre completo:</strong></label><br>
+    <input type="text" id="studentName" required style="width: 100%; padding: 8px; margin-bottom: 20px;" placeholder="Ej. Juan Pérez">
+
+    <form id="quizForm">
+        <div id="quiz-container"></div>
+        <button type="submit">Enviar Examen</button>
+    </form>
+
+    <div id="result"></div>
+
+    <script>
+        // Aquí agregas tus 48 preguntas. Te dejo 4 de muestra con nivel EXANI-II.
+        const questions = [
+            {
+                topic: "Límites",
+                question: "Calcula el valor del siguiente límite: \\( \\lim_{x \\to 0} \\frac{\\sin(4x)}{x} \\)",
+                options: ["1", "0", "4", "No existe"],
+                correct: 2 // El índice de la respuesta correcta (empieza en 0, así que '4' es el índice 2)
+            },
+            {
+                topic: "Continuidad",
+                question: "¿Qué valor debe tener la constante \\( k \\) para que la función \\( f(x) \\) sea continua en \\( x = 2 \\)? <br><br> \\( f(x) = \\begin{cases} 3x + k & \\text{si } x < 2 \\\\ x^2 - 1 & \\text{si } x \\ge 2 \\end{cases} \\)",
+                options: ["k = -3", "k = 3", "k = -1", "k = 1"],
+                correct: 0
+            },
+            {
+                topic: "Derivadas",
+                question: "Determina la derivada de la función \\( y = e^{2x} \\ln(x) \\)",
+                options: [
+                    "\\( y' = 2e^{2x} \\ln(x) + \\frac{e^{2x}}{x} \\)",
+                    "\\( y' = e^{2x} \\ln(x) + \\frac{2e^{2x}}{x} \\)",
+                    "\\( y' = 2e^{2x} \\frac{1}{x} \\)",
+                    "\\( y' = e^{2x} (\\ln(x) + x) \\)"
+                ],
+                correct: 0
+            },
+            {
+                topic: "Integrales",
+                question: "Resuelve la siguiente integral indefinida utilizando cambio de variable: \\( \\int 2x e^{x^2} dx \\)",
+                options: [
+                    "\\( e^{x^2} + C \\)",
+                    "\\( 2e^{x^2} + C \\)",
+                    "\\( \\frac{1}{2} e^{x^2} + C \\)",
+                    "\\( x^2 e^{x^2} + C \\)"
+                ],
+                correct: 0
+            },
+// --- LÍMITES ---
+            {
+                topic: "Límites",
+                question: "Evalúa el siguiente límite algebraico: \\( \\lim_{x \\to 3} \\frac{x^2 - 9}{x - 3} \\)",
+                options: ["0", "3", "6", "No existe"],
+                correct: 2
+            },
+            {
+                topic: "Límites",
+                question: "Calcula el límite al infinito: \\( \\lim_{x \\to \\infty} \\frac{5x^3 - 2x^2 + 1}{2x^3 + x} \\)",
+                options: ["\\( \\frac{5}{2} \\)", "0", "\\( \\infty \\)", "\\( -\\frac{1}{2} \\)"],
+                correct: 0
+            },
+            {
+                topic: "Límites",
+                question: "Encuentra el valor del límite trigonométrico: \\( \\lim_{x \\to 0} \\frac{1 - \\cos(x)}{x} \\)",
+                options: ["1", "0", "-1", "\\( \\infty \\)"],
+                correct: 1
+            },
+            {
+                topic: "Límites",
+                question: "Resuelve: \\( \\lim_{x \\to 1} \\frac{\\sqrt{x} - 1}{x - 1} \\)",
+                options: ["1", "\\( \\frac{1}{2} \\)", "2", "0"],
+                correct: 1
+            },
+            {
+                topic: "Límites",
+                question: "Calcula: \\( \\lim_{x \\to 2} \\frac{x^3 - 8}{x - 2} \\)",
+                options: ["4", "8", "12", "16"],
+                correct: 2
+            },
+            {
+                topic: "Límites",
+                question: "¿Cuál es el valor de \\( \\lim_{x \\to -\\infty} e^x \\)?",
+                options: ["\\( \\infty \\)", "1", "0", "\\( -\\infty \\)"],
+                correct: 2
+            },
+            {
+                topic: "Límites",
+                question: "Evalúa: \\( \\lim_{x \\to 0} \\frac{\\sin(3x)}{\\sin(2x)} \\)",
+                options: ["1", "\\( \\frac{2}{3} \\)", "\\( \\frac{3}{2} \\)", "0"],
+                correct: 2
+            },
+            {
+                topic: "Límites",
+                question: "Calcula el límite: \\( \\lim_{x \\to 4} \\frac{x - 4}{\\sqrt{x} - 2} \\)",
+                options: ["0", "2", "4", "8"],
+                correct: 2
+            },
+            {
+                topic: "Límites",
+                question: "Usando la regla de L'Hôpital, evalúa: \\( \\lim_{x \\to \\infty} \\frac{\\ln(x)}{x} \\)",
+                options: ["0", "1", "\\( \\infty \\)", "e"],
+                correct: 0
+            },
+            {
+                topic: "Límites",
+                question: "Calcula: \\( \\lim_{x \\to 0} \\frac{e^x - 1}{x} \\)",
+                options: ["0", "1", "e", "\\( \\infty \\)"],
+                correct: 1
+            },
+            {
+                topic: "Límites",
+                question: "¿A qué valor converge el límite notable \\( \\lim_{x \\to \\infty} \\left(1 + \\frac{1}{x}\\right)^x \\)?",
+                options: ["1", "0", "e", "\\( \\infty \\)"],
+                correct: 2
+            },
+
+            // --- CONTINUIDAD ---
+            {
+                topic: "Continuidad",
+                question: "¿Qué tipo de discontinuidad presenta la función \\( f(x) = \\frac{x^2 - 4}{x - 2} \\) en \\( x = 2 \\)?",
+                options: ["De salto", "Evitable (o removible)", "Infinita (asintótica)", "No tiene discontinuidad"],
+                correct: 1
+            },
+            {
+                topic: "Continuidad",
+                question: "Halla el valor de 'c' para que \\( f(x) \\) sea continua: <br><br> \\( f(x) = \\begin{cases} cx + 1 & \\text{si } x \\le 3 \\\\ cx^2 - 1 & \\text{si } x > 3 \\end{cases} \\)",
+                options: ["\\( \\frac{1}{3} \\)", "1", "3", "0"],
+                correct: 0
+            },
+            {
+                topic: "Continuidad",
+                question: "¿En qué valor la función \\( f(x) = \\tan(x) \\) presenta una discontinuidad infinita en el intervalo \\( [0, \\pi] \\)?",
+                options: ["\\( \\frac{\\pi}{4} \\)", "\\( \\pi \\)", "\\( \\frac{\\pi}{2} \\)", "0"],
+                correct: 2
+            },
+            {
+                topic: "Continuidad",
+                question: "Determina el dominio de continuidad de \\( f(x) = \\sqrt{1 - x^2} \\)",
+                options: ["\\( (-\\infty, \\infty) \\)", "\\( [-1, 1] \\)", "\\( (-\\infty, -1] \\cup [1, \\infty) \\)", "\\( (0, 1) \\)"],
+                correct: 1
+            },
+            {
+                topic: "Continuidad",
+                question: "Encuentra los valores de 'a' y 'b' para que la función sea continua en todo \\( \\mathbb{R} \\): <br><br> \\( f(x) = \\begin{cases} 2 & \\text{si } x \\le -1 \\\\ ax + b & \\text{si } -1 < x < 3 \\\\ -2 & \\text{si } x \\ge 3 \\end{cases} \\)",
+                options: ["a = -1, b = 1", "a = 1, b = -1", "a = -2, b = 2", "a = 2, b = -2"],
+                correct: 0
+            },
+            {
+                topic: "Continuidad",
+                question: "¿Qué condición fundamental debe cumplirse para que una función \\( f(x) \\) sea continua en \\( x = c \\)?",
+                options: ["\\( f(c) = 0 \\)", "La derivada \\( f'(c) \\) debe existir", "\\( \\lim_{x \\to c} f(x) = f(c) \\)", "\\( \\lim_{x \\to c} f(x) = \\infty \\)"],
+                correct: 2
+            },
+            {
+                topic: "Continuidad",
+                question: "Según el Teorema del Valor Intermedio, si \\( f(x) = x^3 - x - 1 \\), ¿en qué intervalo se garantiza una raíz real?",
+                options: ["\\( [-1, 0] \\)", "\\( [0, 1] \\)", "\\( [1, 2] \\)", "\\( [2, 3] \\)"],
+                correct: 2
+            },
+            {
+                topic: "Continuidad",
+                question: "La función \\( f(x) = \\frac{|x|}{x} \\) en \\( x = 0 \\) presenta una discontinuidad de tipo:",
+                options: ["Evitable", "De salto", "Infinita", "Es continua"],
+                correct: 1
+            },
+            {
+                topic: "Continuidad",
+                question: "¿En qué intervalo la función \\( f(x) = \\ln(x - 3) \\) es continua?",
+                options: ["\\( (-\\infty, 3) \\)", "\\( [3, \\infty) \\)", "\\( (3, \\infty) \\)", "En todos los números reales"],
+                correct: 2
+            },
+            {
+                topic: "Continuidad",
+                question: "¿Cuál de las siguientes funciones es continua en todo el conjunto de los números reales?",
+                options: ["\\( f(x) = \\frac{1}{x} \\)", "\\( f(x) = \\frac{1}{x^2 + 1} \\)", "\\( f(x) = \\sqrt{x} \\)", "\\( f(x) = \\ln(x) \\)"],
+                correct: 1
+            },
+            {
+                topic: "Continuidad",
+                question: "Si una función es continua en un intervalo cerrado \\( [a, b] \\), el Teorema de Weierstrass (o de los Valores Extremos) garantiza que la función:",
+                options: ["Tiene al menos una raíz en el intervalo", "Alcanza un máximo y un mínimo absoluto en el intervalo", "Es derivable en todo el intervalo", "Es estrictamente creciente o decreciente"],
+                correct: 1
+            },
+
+            // --- DERIVADAS ---
+            {
+                topic: "Derivadas",
+                question: "Calcula la derivada de \\( f(x) = \\sin(x^2) \\)",
+                options: ["\\( \\cos(x^2) \\)", "\\( 2x \\cos(x^2) \\)", "\\( 2x \\sin(x) \\)", "\\( -2x \\cos(x^2) \\)"],
+                correct: 1
+            },
+            {
+                topic: "Derivadas",
+                question: "Usando la regla del producto, deriva \\( y = x e^x \\)",
+                options: ["\\( e^x \\)", "\\( x e^x \\)", "\\( e^x(x + 1) \\)", "\\( e^x(x - 1) \\)"],
+                correct: 2
+            },
+            {
+                topic: "Derivadas",
+                question: "Encuentra \\( \\frac{dy}{dx} \\) para \\( y = \\ln(\\cos x) \\)",
+                options: ["\\( \\tan x \\)", "\\( -\\tan x \\)", "\\( \\cot x \\)", "\\( \\sec^2 x \\)"],
+                correct: 1
+            },
+            {
+                topic: "Derivadas",
+                question: "Obtén la derivada implícita \\( y' \\) de la ecuación de la circunferencia \\( x^2 + y^2 = 25 \\)",
+                options: ["\\( -\\frac{x}{y} \\)", "\\( \\frac{x}{y} \\)", "\\( -\\frac{y}{x} \\)", "\\( -x \\)"],
+                correct: 0
+            },
+            {
+                topic: "Derivadas",
+                question: "¿Cuál es la ecuación de la recta tangente a la curva \\( f(x) = x^2 \\) en el punto donde \\( x = 2 \\)?",
+                options: ["\\( y = 4x - 4 \\)", "\\( y = 2x - 4 \\)", "\\( y = 4x + 4 \\)", "\\( y = 4x \\)"],
+                correct: 0
+            },
+            {
+                topic: "Derivadas",
+                question: "Calcula la segunda derivada \\( f''(x) \\) de la función \\( f(x) = x^4 - 3x^2 \\)",
+                options: ["\\( 4x^3 - 6x \\)", "\\( 12x^2 - 6x \\)", "\\( 12x^2 - 6 \\)", "\\( 12x^2 \\)"],
+                correct: 2
+            },
+            {
+                topic: "Derivadas",
+                question: "Encuentra las abscisas (valores de x) de los puntos críticos de \\( f(x) = x^3 - 3x \\)",
+                options: ["x = 0", "x = 3, x = -3", "x = 1, x = -1", "No tiene puntos críticos"],
+                correct: 2
+            },
+            {
+                topic: "Derivadas",
+                question: "Determina la derivada de la función arco tangente: \\( f(x) = \\arctan(x) \\)",
+                options: ["\\( \\frac{1}{\\sqrt{1 - x^2}} \\)", "\\( \\frac{-1}{\\sqrt{1 - x^2}} \\)", "\\( \\frac{1}{1 + x^2} \\)", "\\( \\sec^2(x) \\)"],
+                correct: 2
+            },
+            {
+                topic: "Derivadas",
+                question: "Aplica la regla de la cadena para derivar \\( f(x) = (3x - 2)^5 \\)",
+                options: ["\\( 5(3x - 2)^4 \\)", "\\( 15(3x - 2)^4 \\)", "\\( 15x(3x - 2)^4 \\)", "\\( (15x - 10)^4 \\)"],
+                correct: 1
+            },
+            {
+                topic: "Derivadas",
+                question: "Usa la regla del cociente para derivar \\( f(x) = \\frac{x}{x + 1} \\)",
+                options: ["\\( \\frac{1}{(x + 1)^2} \\)", "\\( \\frac{-1}{(x + 1)^2} \\)", "\\( \\frac{x}{(x + 1)^2} \\)", "\\( 1 \\)"],
+                correct: 0
+            },
+            {
+                topic: "Derivadas",
+                question: "Calcula la derivada de una función exponencial con base distinta de e: \\( f(x) = 2^x \\)",
+                options: ["\\( x 2^{x-1} \\)", "\\( 2^x \\)", "\\( 2^x \\ln(2) \\)", "\\( \\frac{2^x}{\\ln(2)} \\)"],
+                correct: 2
+            },
+
+            // --- INTEGRALES ---
+            {
+                topic: "Integrales",
+                question: "Resuelve la integral indefinida básica: \\( \\int x^2 \\, dx \\)",
+                options: ["\\( 2x + C \\)", "\\( \\frac{x^3}{3} + C \\)", "\\( x^3 + C \\)", "\\( \\frac{x^2}{2} + C \\)"],
+                correct: 1
+            },
+            {
+                topic: "Integrales",
+                question: "¿Cuál es el resultado de \\( \\int \\frac{1}{x} \\, dx \\)?",
+                options: ["\\( \\ln|x| + C \\)", "\\( -\\frac{1}{x^2} + C \\)", "\\( e^x + C \\)", "\\( x^{-1} + C \\)"],
+                correct: 0
+            },
+            {
+                topic: "Integrales",
+                question: "Evalúa la integral definida: \\( \\int_0^1 e^x \\, dx \\)",
+                options: ["e", "1", "e - 1", "e + 1"],
+                correct: 2
+            },
+            {
+                topic: "Integrales",
+                question: "Aplica sustitución para resolver: \\( \\int x \\cos(x^2) \\, dx \\)",
+                options: ["\\( \\sin(x^2) + C \\)", "\\( \\frac{1}{2} \\sin(x^2) + C \\)", "\\( -\\frac{1}{2} \\sin(x^2) + C \\)", "\\( 2 \\sin(x^2) + C \\)"],
+                correct: 1
+            },
+            {
+                topic: "Integrales",
+                question: "Utiliza integración por partes para resolver: \\( \\int x e^x \\, dx \\)",
+                options: ["\\( x e^x + C \\)", "\\( e^x(x - 1) + C \\)", "\\( e^x(x + 1) + C \\)", "\\( \\frac{x^2}{2} e^x + C \\)"],
+                correct: 1
+            },
+            {
+                topic: "Integrales",
+                question: "Identifica el resultado de la integral: \\( \\int \\frac{1}{1 + x^2} \\, dx \\)",
+                options: ["\\( \\ln(1 + x^2) + C \\)", "\\( \\arcsin(x) + C \\)", "\\( \\arctan(x) + C \\)", "\\( \\sec(x) + C \\)"],
+                correct: 2
+            },
+            {
+                topic: "Integrales",
+                question: "Calcula el área bajo la curva \\( y = \\sin(x) \\) desde \\( x = 0 \\) hasta \\( x = \\pi \\). Es decir, evalúa: \\( \\int_0^\\pi \\sin(x) \\, dx \\)",
+                options: ["0", "1", "2", "\\( \\pi \\)"],
+                correct: 2
+            },
+            {
+                topic: "Integrales",
+                question: "Calcula el área de la región acotada por la curva \\( y = x^2 \\), el eje x, y las rectas \\( x = 0 \\) y \\( x = 3 \\).",
+                options: ["3", "6", "9", "27"],
+                correct: 2
+            },
+            {
+                topic: "Integrales",
+                question: "Resuelve: \\( \\int \\tan(x) \\, dx \\)",
+                options: ["\\( \\sec^2(x) + C \\)", "\\( \\ln|\\cos x| + C \\)", "\\( -\\ln|\\cos x| + C \\)", "\\( \\sec(x)\\tan(x) + C \\)"],
+                correct: 2
+            },
+            {
+                topic: "Integrales",
+                question: "Resuelve usando sustitución: \\( \\int \\frac{2x + 1}{x^2 + x} \\, dx \\)",
+                options: ["\\( \\ln|x^2 + x| + C \\)", "\\( \\frac{1}{(x^2 + x)^2} + C \\)", "\\( e^{x^2 + x} + C \\)", "\\( \\ln|2x + 1| + C \\)"],
+                correct: 0
+            },
+            {
+                topic: "Integrales",
+                question: "De acuerdo con el Teorema Fundamental del Cálculo, ¿cuál es la derivada de la función \\( F(x) = \\int_1^x \\ln(t) \\, dt \\)?",
+                options: ["\\( \\frac{1}{x} \\)", "\\( \\ln(x) \\)", "\\( x \\ln(x) - x \\)", "\\( \\frac{1}{t} \\)"],
+                correct: 1
+            }
+            // Puedes añadir más objetos de preguntas aquí copiando el formato anterior...
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+
+        // Renderizar las preguntas
+        questions.forEach((q, index) => {
+            let html = `<div class="question-block">
+                <p><strong>${index + 1}. (${q.topic})</strong> ${q.question}</p>
+                <div class="options">`;
+            
+            q.options.forEach((opt, i) => {
+                html += `<label>
+                            <input type="radio" name="q${index}" value="${i}" required>
+                            ${opt}
+                         </label>`;
+            });
+            
+            html += `</div></div>`;
+            quizContainer.innerHTML += html;
+        });
+
+        // Manejar el envío del formulario
+        document.getElementById('quizForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const nombre = document.getElementById('studentName').value;
+            if(!nombre) {
+                alert("Por favor, ingresa tu nombre.");
+                return;
+            }
+
+            let score = 0;
+            
+            // Calcular puntuación
+            questions.forEach((q, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                if (selected && parseInt(selected.value) === q.correct) {
+                    score++;
+                }
+            });
+
+            document.getElementById('result').innerText = `Enviando resultados...`;
+            document.querySelector('button[type="submit"]').disabled = true;
+
+            // URL DE GOOGLE APPS SCRIPT (Reemplázala con la tuya)
+            const scriptURL = 'TU_URL_DE_GOOGLE_APPS_SCRIPT_AQUI';
+
+            const payload = {
+                nombre: nombre,
+                puntuacion: score,
+                total: questions.length
+            };
+
+            // Enviar a Google Sheets
+            fetch(scriptURL, {
+                method: 'POST',
+                body: JSON.stringify(payload),
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('result').style.color = "green";
+                document.getElementById('result').innerText = `¡Examen enviado con éxito! Tu calificación es: ${score} de ${questions.length}`;
+            })
+            .catch(error => {
+                console.error('Error!', error.message);
+                document.getElementById('result').style.color = "red";
+                document.getElementById('result').innerText = `Hubo un error al enviar tus resultados. Por favor intenta de nuevo.`;
+                document.querySelector('button[type="submit"]').disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>
